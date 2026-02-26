@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Project } from '../../types';
+import { useTheme } from '../../theme/ThemeContext';
 
 interface Props {
   project: Project;
@@ -21,12 +22,13 @@ interface Props {
   onRename: (project: Project, newName: string) => Promise<void>;
 }
 
+// Semantic status colors — fixed regardless of theme
 const STATUS_COLORS: Record<Project['status'], string> = {
   idle:       '#64748B',
-  generating: '#818CF8',
-  deploying:  '#FB923C',
-  ready:      '#34D399',
-  error:      '#F87171',
+  generating: '#7C3AED',
+  deploying:  '#F59E0B',
+  ready:      '#10B981',
+  error:      '#EF4444',
 };
 
 const STATUS_LABELS: Record<Project['status'], string> = {
@@ -38,6 +40,7 @@ const STATUS_LABELS: Record<Project['status'], string> = {
 };
 
 export function ProjectCard({ project, onPress, onDelete, onRename }: Props) {
+  const { colors } = useTheme();
   const statusColor = STATUS_COLORS[project.status] ?? '#64748B';
   const statusLabel = STATUS_LABELS[project.status] ?? project.status;
 
@@ -45,12 +48,9 @@ export function ProjectCard({ project, onPress, onDelete, onRename }: Props) {
     month: 'short', day: 'numeric', year: 'numeric',
   });
 
-  // ── Dropdown popover ─────────────────────────────────────────
   const menuBtnRef = useRef<View>(null);
   const [dropdownVisible, setDropdownVisible] = useState(false);
   const [dropdownPos, setDropdownPos] = useState({ top: 0, right: 0 });
-
-  // ── Centered rename dialog ────────────────────────────────────
   const [renameVisible, setRenameVisible] = useState(false);
   const [renameText, setRenameText] = useState('');
   const [isBusy, setIsBusy] = useState(false);
@@ -58,25 +58,19 @@ export function ProjectCard({ project, onPress, onDelete, onRename }: Props) {
   const openDropdown = () => {
     menuBtnRef.current?.measureInWindow((x, y, w, h) => {
       const screenWidth = Dimensions.get('window').width;
-      setDropdownPos({
-        top: y + h + 6,
-        right: screenWidth - x - w,
-      });
+      setDropdownPos({ top: y + h + 6, right: screenWidth - x - w });
       setDropdownVisible(true);
     });
   };
 
-  const closeDropdown = () => setDropdownVisible(false);
-
   const handleEditTitlePress = () => {
-    closeDropdown();
+    setDropdownVisible(false);
     setRenameText(project.name);
-    // Small delay so dropdown closes before the new modal opens (avoids double-modal flicker)
     setTimeout(() => setRenameVisible(true), 150);
   };
 
   const handleDeletePress = () => {
-    closeDropdown();
+    setDropdownVisible(false);
     Alert.alert(
       'Delete Project',
       `Delete "${project.name}"? This cannot be undone.`,
@@ -109,23 +103,27 @@ export function ProjectCard({ project, onPress, onDelete, onRename }: Props) {
     <>
       {/* ── Card ──────────────────────────────────────────────── */}
       <TouchableOpacity
-        style={[styles.card, { borderLeftColor: statusColor }]}
+        style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, borderLeftColor: statusColor }]}
         onPress={() => onPress(project)}
         activeOpacity={0.75}
       >
         <View style={styles.body}>
           <View style={styles.nameRow}>
-            <Text style={styles.name} numberOfLines={1}>{project.name}</Text>
+            <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
+              {project.name}
+            </Text>
             <View style={[styles.statusPill, { borderColor: statusColor }]}>
               <Text style={[styles.statusText, { color: statusColor }]}>{statusLabel}</Text>
             </View>
           </View>
 
           {project.description ? (
-            <Text style={styles.description} numberOfLines={2}>{project.description}</Text>
+            <Text style={[styles.description, { color: colors.textMuted }]} numberOfLines={2}>
+              {project.description}
+            </Text>
           ) : null}
 
-          <Text style={styles.date}>Updated {updatedAt}</Text>
+          <Text style={[styles.date, { color: colors.textFaint }]}>Updated {updatedAt}</Text>
         </View>
 
         <TouchableOpacity
@@ -134,57 +132,50 @@ export function ProjectCard({ project, onPress, onDelete, onRename }: Props) {
           onPress={(e) => { e.stopPropagation(); openDropdown(); }}
           hitSlop={8}
         >
-          <Ionicons name="ellipsis-vertical" size={18} color="#475569" />
+          <Ionicons name="ellipsis-vertical" size={18} color={colors.textMuted} />
         </TouchableOpacity>
       </TouchableOpacity>
 
-      {/* ── Inline dropdown ───────────────────────────────────── */}
-      <Modal
-        visible={dropdownVisible}
-        transparent
-        animationType="none"
-        onRequestClose={closeDropdown}
-      >
-        <TouchableWithoutFeedback onPress={closeDropdown}>
+      {/* ── Dropdown ──────────────────────────────────────────── */}
+      <Modal visible={dropdownVisible} transparent animationType="none" onRequestClose={() => setDropdownVisible(false)}>
+        <TouchableWithoutFeedback onPress={() => setDropdownVisible(false)}>
           <View style={StyleSheet.absoluteFill} />
         </TouchableWithoutFeedback>
 
-        <View style={[styles.dropdown, { top: dropdownPos.top, right: dropdownPos.right }]}>
+        <View style={[
+          styles.dropdown,
+          { top: dropdownPos.top, right: dropdownPos.right, backgroundColor: colors.surfaceRaised, borderColor: colors.borderStrong },
+        ]}>
           <TouchableOpacity style={styles.dropdownItem} onPress={handleEditTitlePress}>
-            <Ionicons name="pencil-outline" size={15} color="#94A3B8" />
-            <Text style={styles.dropdownItemText}>Edit Title</Text>
+            <Ionicons name="pencil-outline" size={15} color={colors.textMuted} />
+            <Text style={[styles.dropdownItemText, { color: colors.textPrimary }]}>Edit Title</Text>
           </TouchableOpacity>
 
-          <View style={styles.dropdownDivider} />
+          <View style={[styles.dropdownDivider, { backgroundColor: colors.border }]} />
 
           <TouchableOpacity style={styles.dropdownItem} onPress={handleDeletePress}>
-            <Ionicons name="trash-outline" size={15} color="#F87171" />
-            <Text style={[styles.dropdownItemText, styles.dangerText]}>Delete</Text>
+            <Ionicons name="trash-outline" size={15} color={colors.error} />
+            <Text style={[styles.dropdownItemText, { color: colors.error }]}>Delete</Text>
           </TouchableOpacity>
         </View>
       </Modal>
 
-      {/* ── Centered rename dialog ────────────────────────────── */}
-      <Modal
-        visible={renameVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setRenameVisible(false)}
-      >
+      {/* ── Rename dialog ─────────────────────────────────────── */}
+      <Modal visible={renameVisible} transparent animationType="fade" onRequestClose={() => setRenameVisible(false)}>
         <TouchableWithoutFeedback onPress={() => !isBusy && setRenameVisible(false)}>
           <View style={styles.dialogBackdrop} />
         </TouchableWithoutFeedback>
 
         <View style={styles.dialogWrapper} pointerEvents="box-none">
-          <View style={styles.dialog}>
-            <Text style={styles.dialogTitle}>Edit Title</Text>
+          <View style={[styles.dialog, { backgroundColor: colors.surfaceRaised, borderColor: colors.borderStrong }]}>
+            <Text style={[styles.dialogTitle, { color: colors.textPrimary }]}>Edit Title</Text>
 
             <TextInput
-              style={styles.dialogInput}
+              style={[styles.dialogInput, { backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
               value={renameText}
               onChangeText={setRenameText}
               placeholder="Project name"
-              placeholderTextColor="#334155"
+              placeholderTextColor={colors.textFaint}
               autoFocus
               maxLength={80}
               returnKeyType="done"
@@ -194,15 +185,15 @@ export function ProjectCard({ project, onPress, onDelete, onRename }: Props) {
 
             <View style={styles.dialogActions}>
               <TouchableOpacity
-                style={styles.dialogCancelBtn}
+                style={[styles.dialogCancelBtn, { backgroundColor: colors.surface }]}
                 onPress={() => setRenameVisible(false)}
                 disabled={isBusy}
               >
-                <Text style={styles.dialogCancelText}>Cancel</Text>
+                <Text style={[styles.dialogCancelText, { color: colors.textMuted }]}>Cancel</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.dialogSaveBtn, (!renameText.trim() || isBusy) && styles.btnDisabled]}
+                style={[styles.dialogSaveBtn, { backgroundColor: colors.primary }, (!renameText.trim() || isBusy) && styles.btnDisabled]}
                 onPress={handleRenameConfirm}
                 disabled={!renameText.trim() || isBusy}
               >
@@ -223,25 +214,20 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#111827',
     borderRadius: 12,
     marginHorizontal: 16,
     marginVertical: 5,
-    // Uniform border, left overridden dynamically with statusColor
     borderWidth: 1,
-    borderColor: '#1E293B',
-    borderLeftWidth: 4,   // overrides borderWidth for left side
+    borderLeftWidth: 4,
     overflow: 'hidden',
   },
-  body: { flex: 1, padding: 14 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
-  name: { flex: 1, color: '#F1F5F9', fontSize: 15, fontWeight: '600' },
-  statusPill: {
-    borderRadius: 10, borderWidth: 1, paddingHorizontal: 7, paddingVertical: 2,
-  },
-  statusText: { fontSize: 10, fontWeight: '600' },
-  description: { color: '#64748B', fontSize: 13, lineHeight: 18, marginBottom: 6 },
-  date: { color: '#334155', fontSize: 11 },
+  body:        { flex: 1, padding: 14 },
+  nameRow:     { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
+  name:        { flex: 1, fontSize: 15, fontWeight: '600' },
+  statusPill:  { borderRadius: 10, borderWidth: 1, paddingHorizontal: 7, paddingVertical: 2 },
+  statusText:  { fontSize: 10, fontWeight: '600' },
+  description: { fontSize: 13, lineHeight: 18, marginBottom: 6 },
+  date:        { fontSize: 11 },
   menuBtn: {
     paddingLeft: 8,
     paddingRight: 14,
@@ -250,36 +236,25 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 
-  // ── Dropdown ──────────────────────────────────────────────────
   dropdown: {
     position: 'absolute',
-    backgroundColor: '#1E293B',
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#334155',
     minWidth: 160,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
+    shadowOpacity: 0.25,
     shadowRadius: 8,
     elevation: 12,
     overflow: 'hidden',
   },
-  dropdownItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-  },
-  dropdownItemText: { color: '#E2E8F0', fontSize: 14, fontWeight: '500' },
-  dangerText: { color: '#F87171' },
-  dropdownDivider: { height: 1, backgroundColor: '#334155' },
+  dropdownItem:     { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 13 },
+  dropdownItemText: { fontSize: 14, fontWeight: '500' },
+  dropdownDivider:  { height: 1 },
 
-  // ── Centered rename dialog ─────────────────────────────────────
   dialogBackdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: 'rgba(0,0,0,0.55)',
   },
   dialogWrapper: {
     ...StyleSheet.absoluteFillObject,
@@ -289,53 +264,21 @@ const styles = StyleSheet.create({
   },
   dialog: {
     width: '100%',
-    backgroundColor: '#1E293B',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#334155',
     padding: 20,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.4,
+    shadowOpacity: 0.3,
     shadowRadius: 16,
     elevation: 16,
   },
-  dialogTitle: {
-    color: '#F1F5F9',
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 16,
-  },
-  dialogInput: {
-    backgroundColor: '#0F172A',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#334155',
-    color: '#F1F5F9',
-    fontSize: 15,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    marginBottom: 16,
-  },
-  dialogActions: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  dialogCancelBtn: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 10,
-    backgroundColor: '#0F172A',
-    alignItems: 'center',
-  },
-  dialogCancelText: { color: '#64748B', fontSize: 14, fontWeight: '500' },
-  dialogSaveBtn: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 10,
-    backgroundColor: '#4F46E5',
-    alignItems: 'center',
-  },
-  dialogSaveText: { color: '#fff', fontSize: 14, fontWeight: '600' },
-  btnDisabled: { opacity: 0.4 },
+  dialogTitle:      { fontSize: 16, fontWeight: '700', marginBottom: 16 },
+  dialogInput:      { borderRadius: 10, borderWidth: 1, fontSize: 15, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 16 },
+  dialogActions:    { flexDirection: 'row', gap: 10 },
+  dialogCancelBtn:  { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
+  dialogCancelText: { fontSize: 14, fontWeight: '500' },
+  dialogSaveBtn:    { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
+  dialogSaveText:   { color: '#fff', fontSize: 14, fontWeight: '600' },
+  btnDisabled:      { opacity: 0.4 },
 });

@@ -1,14 +1,14 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
 import { ChatMessage } from '../../types';
+import { useTheme } from '../../theme/ThemeContext';
 
 interface Props {
   message: ChatMessage;
 }
 
-// ─── Typing dots — shown while the assistant message is empty + streaming ─────
-
 function TypingDots() {
+  const { colors } = useTheme();
   const dot1 = useRef(new Animated.Value(0.3)).current;
   const dot2 = useRef(new Animated.Value(0.3)).current;
   const dot3 = useRef(new Animated.Value(0.3)).current;
@@ -26,40 +26,26 @@ function TypingDots() {
     const a1 = pulse(dot1, 0);
     const a2 = pulse(dot2, 200);
     const a3 = pulse(dot3, 400);
-    a1.start();
-    a2.start();
-    a3.start();
+    a1.start(); a2.start(); a3.start();
     return () => { a1.stop(); a2.stop(); a3.stop(); };
   }, [dot1, dot2, dot3]);
 
   return (
     <View style={styles.dotsRow}>
-      <Animated.View style={[styles.dot, { opacity: dot1 }]} />
-      <Animated.View style={[styles.dot, { opacity: dot2 }]} />
-      <Animated.View style={[styles.dot, { opacity: dot3 }]} />
+      <Animated.View style={[styles.dot, { opacity: dot1, backgroundColor: colors.accent }]} />
+      <Animated.View style={[styles.dot, { opacity: dot2, backgroundColor: colors.accent }]} />
+      <Animated.View style={[styles.dot, { opacity: dot3, backgroundColor: colors.accent }]} />
     </View>
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * ChatBubble renders a single message in the conversation.
- *
- * User messages appear right-aligned with an indigo background.
- * Assistant messages appear left-aligned with a dark card style.
- *
- * While a message is streaming with no content yet, three pulsing dots
- * indicate the AI is working. Once content arrives, a blinking cursor
- * at the end of the text indicates live output.
- */
 export function ChatBubble({ message }: Props) {
+  const { colors } = useTheme();
   const isUser = message.role === 'user';
   const cursorOpacity = useRef(new Animated.Value(1)).current;
 
   const showDots = !isUser && message.isStreaming && message.content === '';
 
-  // Blinking cursor animation — only active while streaming with content present
   useEffect(() => {
     if (!message.isStreaming || message.content === '') {
       cursorOpacity.setValue(0);
@@ -79,25 +65,27 @@ export function ChatBubble({ message }: Props) {
   return (
     <View style={[styles.row, isUser ? styles.rowUser : styles.rowAssistant]}>
       {!isUser && (
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>AI</Text>
+        <View style={[styles.avatar, { backgroundColor: colors.primarySubtle }]}>
+          <Text style={[styles.avatarText, { color: colors.accent }]}>AI</Text>
         </View>
       )}
       <View
         style={[
           styles.bubble,
-          isUser ? styles.bubbleUser : styles.bubbleAssistant,
+          isUser
+            ? { backgroundColor: colors.bubbleUser, borderBottomRightRadius: 4 }
+            : { backgroundColor: colors.bubbleAI, borderBottomLeftRadius: 4, borderWidth: 1, borderColor: colors.border },
         ]}
       >
         {showDots ? (
           <TypingDots />
         ) : (
           <>
-            <Text style={[styles.text, isUser ? styles.textUser : styles.textAssistant]}>
+            <Text style={[styles.text, { color: isUser ? '#F3F4F6' : colors.textPrimary }]}>
               {message.content || (message.isStreaming ? '' : '_Empty response_')}
             </Text>
             {message.isStreaming && message.content !== '' && (
-              <Animated.Text style={[styles.cursor, { opacity: cursorOpacity }]}>
+              <Animated.Text style={[styles.cursor, { color: colors.accent, opacity: cursorOpacity }]}>
                 ▊
               </Animated.Text>
             )}
@@ -116,19 +104,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     gap: 8,
   },
-  rowUser: { justifyContent: 'flex-end' },
+  rowUser:      { justifyContent: 'flex-end' },
   rowAssistant: { justifyContent: 'flex-start' },
 
   avatar: {
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#312E81',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 2,
   },
-  avatarText: { color: '#A5B4FC', fontSize: 9, fontWeight: '700' },
+  avatarText: { fontSize: 9, fontWeight: '700' },
 
   bubble: {
     maxWidth: '78%',
@@ -139,23 +126,10 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'flex-end',
   },
-  bubbleUser: {
-    backgroundColor: '#4F46E5',
-    borderBottomRightRadius: 4,
-  },
-  bubbleAssistant: {
-    backgroundColor: '#1E293B',
-    borderBottomLeftRadius: 4,
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
 
-  text: { fontSize: 14, lineHeight: 21, flexShrink: 1 },
-  textUser: { color: '#EDE9FE' },
-  textAssistant: { color: '#E2E8F0' },
-
-  cursor: { color: '#818CF8', fontSize: 14, marginLeft: 1 },
+  text:   { fontSize: 14, lineHeight: 21, flexShrink: 1 },
+  cursor: { fontSize: 14, marginLeft: 1 },
 
   dotsRow: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4 },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#818CF8' },
+  dot:     { width: 7, height: 7, borderRadius: 4 },
 });

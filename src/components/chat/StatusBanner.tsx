@@ -1,39 +1,32 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
 import { BuildStatus } from '../../types';
+import { useTheme } from '../../theme/ThemeContext';
 
 interface Props {
   status: BuildStatus;
   message: string;
 }
 
-// Maps each build phase to a color and icon
+// Status colors are semantic — fixed regardless of theme
 const STATUS_CONFIG: Record<BuildStatus, { color: string; icon: string; pulse: boolean }> = {
-  idle:              { color: '#64748B', icon: '○', pulse: false },
-  generating_ui:     { color: '#818CF8', icon: '◌', pulse: true  },
-  deploying_backend: { color: '#FB923C', icon: '◌', pulse: true  },
-  uploading_preview: { color: '#34D399', icon: '◌', pulse: true  },
-  ready:             { color: '#34D399', icon: '✓', pulse: false },
-  error:             { color: '#F87171', icon: '✗', pulse: false },
+  idle:       { color: '#64748B', icon: '○', pulse: false },
+  generating: { color: '#7C3AED', icon: '◌', pulse: true  },
+  deploying:  { color: '#F59E0B', icon: '◌', pulse: true  },
+  ready:      { color: '#10B981', icon: '✓', pulse: false },
+  error:      { color: '#EF4444', icon: '✗', pulse: false },
 };
 
-/**
- * StatusBanner displays the current server-side build pipeline state.
- * Shown between the preview and chat list panels.
- * Hidden when status is 'idle' or message is empty.
- */
 export function StatusBanner({ status, message }: Props) {
+  const { colors } = useTheme();
   const opacityAnim = useRef(new Animated.Value(1)).current;
-
   const config = STATUS_CONFIG[status] ?? STATUS_CONFIG.idle;
 
-  // Pulse animation for in-progress states
   useEffect(() => {
     if (!config.pulse) {
       opacityAnim.setValue(1);
       return;
     }
-
     const pulse = Animated.loop(
       Animated.sequence([
         Animated.timing(opacityAnim, { toValue: 0.4, duration: 600, useNativeDriver: true }),
@@ -47,11 +40,11 @@ export function StatusBanner({ status, message }: Props) {
   if (status === 'idle' || !message) return null;
 
   return (
-    <View style={[styles.container, { borderLeftColor: config.color }]}>
+    <View style={[styles.container, { backgroundColor: colors.surface, borderLeftColor: config.color }]}>
       <Animated.Text style={[styles.icon, { color: config.color, opacity: opacityAnim }]}>
         {config.icon}
       </Animated.Text>
-      <Text style={styles.message} numberOfLines={1}>
+      <Text style={[styles.message, { color: colors.textMuted }]} numberOfLines={1}>
         {message}
       </Text>
     </View>
@@ -64,9 +57,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 14,
     paddingVertical: 9,
-    backgroundColor: '#131825',
     borderLeftWidth: 3,
   },
-  icon: { fontSize: 14, marginRight: 8, width: 16 },
-  message: { color: '#CBD5E1', fontSize: 12, flex: 1, letterSpacing: 0.2 },
+  icon:    { fontSize: 14, marginRight: 8, width: 16 },
+  message: { fontSize: 12, flex: 1, letterSpacing: 0.2 },
 });

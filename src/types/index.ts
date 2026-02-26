@@ -24,14 +24,8 @@ export interface Project {
   id: string;
   name: string;
   description: string;
-  /** Stable preview URL — server overwrites this file on each update */
+  /** Live preview URL provided by the backend after first deployment */
   previewUrl: string;
-  /**
-   * Per-project GitHub repo in "owner/repo" format.
-   * Set when the project is backed by a forked template repo.
-   * Absent for mock/offline projects.
-   */
-  githubRepo?: string;
   status: 'idle' | 'generating' | 'deploying' | 'ready' | 'error';
   createdAt: string;
   updatedAt: string;
@@ -55,9 +49,8 @@ export interface ChatMessage {
 // ─────────────────────────────────────────────────────────────
 export type BuildStatus =
   | 'idle'
-  | 'generating_ui'
-  | 'deploying_backend'
-  | 'uploading_preview'
+  | 'generating'   // AI is reading files and generating code
+  | 'deploying'    // pushing to GitHub + waiting for build
   | 'ready'
   | 'error';
 

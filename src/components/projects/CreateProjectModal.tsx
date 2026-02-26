@@ -11,6 +11,7 @@ import {
   ActivityIndicator,
   ScrollView,
 } from 'react-native';
+import { useTheme } from '../../theme/ThemeContext';
 
 interface Props {
   visible: boolean;
@@ -19,11 +20,8 @@ interface Props {
   isLoading: boolean;
 }
 
-/**
- * Bottom-sheet modal for creating a new project.
- * Keeps the form state local — no need to pollute global stores.
- */
 export function CreateProjectModal({ visible, onClose, onCreate, isLoading }: Props) {
+  const { colors } = useTheme();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
 
@@ -37,7 +35,6 @@ export function CreateProjectModal({ visible, onClose, onCreate, isLoading }: Pr
   const handleCreate = async () => {
     if (!name.trim() || isLoading) return;
     await onCreate(name.trim(), description.trim());
-    // Parent clears the modal on success; we reset on next open via handleClose
     setName('');
     setDescription('');
   };
@@ -58,35 +55,34 @@ export function CreateProjectModal({ visible, onClose, onCreate, isLoading }: Pr
       >
         <TouchableOpacity style={styles.backdrop} onPress={handleClose} activeOpacity={1} />
 
-        <View style={styles.sheet}>
-          {/* Drag handle */}
-          <View style={styles.handle} />
+        <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.handle, { backgroundColor: colors.border }]} />
 
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-            <Text style={styles.title}>New Project</Text>
-            <Text style={styles.subtitle}>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>New Project</Text>
+            <Text style={[styles.subtitle, { color: colors.textMuted }]}>
               Give your project a name — you can describe the website in the chat.
             </Text>
 
-            <Text style={styles.label}>Project Name *</Text>
+            <Text style={[styles.label, { color: colors.textMuted }]}>Project Name *</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
               value={name}
               onChangeText={setName}
               placeholder="e.g. Acme Marketing Site"
-              placeholderTextColor="#334155"
+              placeholderTextColor={colors.textFaint}
               autoFocus
               maxLength={80}
               returnKeyType="next"
             />
 
-            <Text style={styles.label}>Description (optional)</Text>
+            <Text style={[styles.label, { color: colors.textMuted }]}>Description (optional)</Text>
             <TextInput
-              style={[styles.input, styles.textArea]}
+              style={[styles.input, styles.textArea, { backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
               value={description}
               onChangeText={setDescription}
               placeholder="A brief description to help the AI understand your goals..."
-              placeholderTextColor="#334155"
+              placeholderTextColor={colors.textFaint}
               multiline
               numberOfLines={3}
               maxLength={500}
@@ -97,22 +93,20 @@ export function CreateProjectModal({ visible, onClose, onCreate, isLoading }: Pr
 
             <View style={styles.buttons}>
               <TouchableOpacity
-                style={styles.cancelBtn}
+                style={[styles.cancelBtn, { backgroundColor: colors.surfaceRaised }]}
                 onPress={handleClose}
                 disabled={isLoading}
               >
-                <Text style={styles.cancelText}>Cancel</Text>
+                <Text style={[styles.cancelText, { color: colors.textMuted }]}>Cancel</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.createBtn, (!canCreate || isLoading) && styles.btnDisabled]}
+                style={[styles.createBtn, { backgroundColor: colors.primary }, (!canCreate || isLoading) && styles.btnDisabled]}
                 onPress={handleCreate}
                 disabled={!canCreate || isLoading}
               >
                 {isLoading ? (
-                  <View style={styles.loadingRow}>
-                    <ActivityIndicator size="small" color="#FFFFFF" />
-                  </View>
+                  <ActivityIndicator size="small" color="#FFFFFF" />
                 ) : (
                   <Text style={styles.createText}>Create Project</Text>
                 )}
@@ -126,45 +120,28 @@ export function CreateProjectModal({ visible, onClose, onCreate, isLoading }: Pr
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.65)',
-  },
+  overlay:  { flex: 1, justifyContent: 'flex-end' },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' },
+
   sheet: {
-    backgroundColor: '#0D1117',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
     paddingBottom: 36,
     borderTopWidth: 1,
-    borderColor: '#1E293B',
   },
   handle: {
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#334155',
     alignSelf: 'center',
     marginBottom: 20,
   },
-  title: {
-    color: '#F1F5F9',
-    fontSize: 20,
-    fontWeight: '700',
-    marginBottom: 6,
-  },
-  subtitle: {
-    color: '#64748B',
-    fontSize: 13,
-    lineHeight: 18,
-    marginBottom: 20,
-  },
+
+  title:    { fontSize: 20, fontWeight: '700', marginBottom: 6 },
+  subtitle: { fontSize: 13, lineHeight: 18, marginBottom: 20 },
+
   label: {
-    color: '#94A3B8',
     fontSize: 12,
     fontWeight: '600',
     marginBottom: 6,
@@ -173,37 +150,18 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   input: {
-    backgroundColor: '#161D2B',
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 13,
-    color: '#F1F5F9',
     fontSize: 15,
     borderWidth: 1,
-    borderColor: '#1E293B',
   },
   textArea: { minHeight: 88 },
-  buttons: {
-    flexDirection: 'row',
-    marginTop: 24,
-    gap: 10,
-  },
-  cancelBtn: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: 10,
-    backgroundColor: '#1E293B',
-    alignItems: 'center',
-  },
-  cancelText: { color: '#94A3B8', fontWeight: '600', fontSize: 15 },
-  createBtn: {
-    flex: 2,
-    paddingVertical: 14,
-    borderRadius: 10,
-    backgroundColor: '#4F46E5',
-    alignItems: 'center',
-  },
+
+  buttons:   { flexDirection: 'row', marginTop: 24, gap: 10 },
+  cancelBtn: { flex: 1, paddingVertical: 14, borderRadius: 10, alignItems: 'center' },
+  cancelText: { fontWeight: '600', fontSize: 15 },
+  createBtn:  { flex: 2, paddingVertical: 14, borderRadius: 10, alignItems: 'center' },
   createText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
   btnDisabled: { opacity: 0.4 },
-  loadingRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });

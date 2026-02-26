@@ -7,6 +7,7 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
+import { useTheme } from '../../theme/ThemeContext';
 
 interface Props {
   onSend: (message: string) => void;
@@ -15,19 +16,10 @@ interface Props {
   disabled?: boolean;
 }
 
-/**
- * ChatInput — the natural language entry point.
- *
- * Design decisions:
- * - Multiline input grows with content (up to maxHeight)
- * - While streaming, the Send button becomes a Stop button
- * - Input is disabled while streaming to prevent overlapping sends
- * - The send action is also triggered by tapping the button (not Enter),
- *   since multiline input uses Enter for newlines
- */
 export function ChatInput({ onSend, onCancel, isStreaming, disabled }: Props) {
   const [text, setText] = useState('');
   const inputRef = useRef<TextInput>(null);
+  const { colors } = useTheme();
 
   const canSend = text.trim().length > 0 && !isStreaming && !disabled;
 
@@ -39,15 +31,18 @@ export function ChatInput({ onSend, onCancel, isStreaming, disabled }: Props) {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { borderTopColor: colors.border, backgroundColor: colors.background }]}>
       <View style={styles.inputRow}>
         <TextInput
           ref={inputRef}
-          style={styles.input}
+          style={[
+            styles.input,
+            { backgroundColor: colors.surface, borderColor: colors.border, color: colors.textPrimary },
+          ]}
           value={text}
           onChangeText={setText}
           placeholder="Describe what to build or change..."
-          placeholderTextColor="#334155"
+          placeholderTextColor={colors.textFaint}
           multiline
           maxLength={4000}
           editable={!isStreaming && !disabled}
@@ -58,15 +53,15 @@ export function ChatInput({ onSend, onCancel, isStreaming, disabled }: Props) {
 
         {isStreaming ? (
           <TouchableOpacity
-            style={[styles.actionBtn, styles.stopBtn]}
+            style={[styles.actionBtn, styles.stopBtn, { backgroundColor: colors.surfaceRaised }]}
             onPress={onCancel}
             hitSlop={8}
           >
-            <View style={styles.stopIcon} />
+            <View style={[styles.stopIcon, { backgroundColor: colors.textPrimary }]} />
           </TouchableOpacity>
         ) : (
           <TouchableOpacity
-            style={[styles.actionBtn, styles.sendBtn, !canSend && styles.btnDisabled]}
+            style={[styles.actionBtn, { backgroundColor: colors.primary }, !canSend && styles.btnDisabled]}
             onPress={handleSend}
             disabled={!canSend}
             hitSlop={8}
@@ -78,8 +73,8 @@ export function ChatInput({ onSend, onCancel, isStreaming, disabled }: Props) {
 
       {isStreaming && (
         <View style={styles.streamingIndicator}>
-          <ActivityIndicator size="small" color="#6366F1" />
-          <Text style={styles.streamingText}>Generating...</Text>
+          <ActivityIndicator size="small" color={colors.primary} />
+          <Text style={[styles.streamingText, { color: colors.textMuted }]}>Generating...</Text>
         </View>
       )}
     </View>
@@ -89,8 +84,6 @@ export function ChatInput({ onSend, onCancel, isStreaming, disabled }: Props) {
 const styles = StyleSheet.create({
   container: {
     borderTopWidth: 1,
-    borderTopColor: '#1E293B',
-    backgroundColor: '#0A0D14',
     paddingHorizontal: 12,
     paddingTop: 10,
     paddingBottom: 8,
@@ -102,18 +95,15 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    backgroundColor: '#1E293B',
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingTop: 12,
     paddingBottom: 12,
-    color: '#F1F5F9',
     fontSize: 14,
     lineHeight: 20,
     maxHeight: 130,
     minHeight: 46,
     borderWidth: 1,
-    borderColor: '#334155',
   },
   actionBtn: {
     width: 40,
@@ -123,16 +113,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 3,
   },
-  sendBtn: { backgroundColor: '#6366F1' },
-  stopBtn: { backgroundColor: '#374151' },
+  stopBtn:    {},
   btnDisabled: { opacity: 0.35 },
-  sendArrow: { color: '#FFFFFF', fontSize: 20, fontWeight: '700', marginTop: -2 },
-  stopIcon: {
-    width: 12,
-    height: 12,
-    backgroundColor: '#F1F5F9',
-    borderRadius: 2,
-  },
+  sendArrow:   { color: '#FFFFFF', fontSize: 20, fontWeight: '700', marginTop: -2 },
+  stopIcon:    { width: 12, height: 12, borderRadius: 2 },
 
   streamingIndicator: {
     flexDirection: 'row',
@@ -141,5 +125,5 @@ const styles = StyleSheet.create({
     marginTop: 8,
     paddingHorizontal: 4,
   },
-  streamingText: { color: '#475569', fontSize: 12 },
+  streamingText: { fontSize: 12 },
 });

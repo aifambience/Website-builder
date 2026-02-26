@@ -15,6 +15,7 @@ import { useChatStore } from '../../src/stores/chatStore';
 import { ProjectCard } from '../../src/components/projects/ProjectCard';
 import { CreateProjectModal } from '../../src/components/projects/CreateProjectModal';
 import { LoadingSpinner } from '../../src/components/common/LoadingSpinner';
+import { useTheme } from '../../src/theme/ThemeContext';
 import { Project } from '../../src/types';
 
 export default function ProjectListScreen() {
@@ -23,6 +24,7 @@ export default function ProjectListScreen() {
     deleteProject, renameProject, isLoading,
   } = useProjectStore();
   const { reset: resetChat } = useChatStore();
+  const { colors } = useTheme();
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
@@ -50,32 +52,24 @@ export default function ProjectListScreen() {
     }
   };
 
-  const handleDelete = async (project: Project) => {
-    await deleteProject(project.id);
-  };
-
-  const handleRename = async (project: Project, newName: string) => {
-    await renameProject(project.id, newName);
-  };
-
   if (isLoading && projects.length === 0) {
     return <LoadingSpinner fullScreen />;
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       {/* ── Header ─────────────────────────────────────── */}
-      <View style={styles.header}>
+      <View style={[styles.header, { borderBottomColor: colors.border }]}>
         <View>
-          <Text style={styles.title}>WebForge</Text>
-          <Text style={styles.subtitle}>AI Website Builder</Text>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>WebForge</Text>
+          <Text style={[styles.subtitle, { color: colors.textMuted }]}>AI Website Builder</Text>
         </View>
       </View>
 
       {/* ── Section title ───────────────────────────────── */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Projects</Text>
-        <Text style={styles.projectCount}>{projects.length}</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>Projects</Text>
+        <Text style={[styles.projectCount, { color: colors.textFaint }]}>{projects.length}</Text>
       </View>
 
       {/* ── Project list ────────────────────────────────── */}
@@ -86,23 +80,23 @@ export default function ProjectListScreen() {
           <ProjectCard
             project={item}
             onPress={handleSelectProject}
-            onDelete={handleDelete}
-            onRename={handleRename}
+            onDelete={async (p) => { await deleteProject(p.id); }}
+            onRename={async (p, name) => { await renameProject(p.id, name); }}
           />
         )}
         refreshControl={
           <RefreshControl
             refreshing={isLoading}
             onRefresh={fetchProjects}
-            tintColor="#6366F1"
-            colors={['#6366F1']}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
           />
         }
         ListEmptyComponent={
           <View style={styles.emptyState}>
-            <AntDesign name="folder-open" size={40} color="#334155" style={styles.emptyIcon} />
-            <Text style={styles.emptyTitle}>No projects yet</Text>
-            <Text style={styles.emptyText}>
+            <AntDesign name="folder-open" size={40} color={colors.border} style={styles.emptyIcon} />
+            <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>No projects yet</Text>
+            <Text style={[styles.emptyText, { color: colors.textMuted }]}>
               Tap the + button to create your first AI-powered website
             </Text>
           </View>
@@ -113,9 +107,9 @@ export default function ProjectListScreen() {
         showsVerticalScrollIndicator={false}
       />
 
-      {/* ── FAB: Create new project ──────────────────────── */}
+      {/* ── FAB ──────────────────────────────────────────── */}
       <TouchableOpacity
-        style={styles.fab}
+        style={[styles.fab, { backgroundColor: colors.primary, shadowColor: colors.primary }]}
         onPress={() => setShowCreateModal(true)}
         activeOpacity={0.85}
       >
@@ -133,18 +127,16 @@ export default function ProjectListScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A0D14' },
-
+  container:    { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#111827',
   },
-  title: { color: '#F1F5F9', fontSize: 20, fontWeight: '700' },
-  subtitle: { color: '#475569', fontSize: 12, marginTop: 2 },
+  title:    { fontSize: 20, fontWeight: '700' },
+  subtitle: { fontSize: 12, marginTop: 2 },
 
   sectionHeader: {
     flexDirection: 'row',
@@ -153,10 +145,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 14,
   },
-  sectionTitle: { color: '#94A3B8', fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.8 },
-  projectCount: { color: '#334155', fontSize: 12, fontWeight: '600' },
+  sectionTitle: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.8 },
+  projectCount: { fontSize: 12, fontWeight: '600' },
 
-  listContent: { paddingBottom: 100 },
+  listContent:    { paddingBottom: 100 },
   emptyContainer: { flex: 1 },
   emptyState: {
     flex: 1,
@@ -165,9 +157,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 40,
     paddingTop: 60,
   },
-  emptyIcon: { marginBottom: 16 },
-  emptyTitle: { color: '#F1F5F9', fontSize: 17, fontWeight: '600', marginBottom: 8 },
-  emptyText: { color: '#475569', fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  emptyIcon:  { marginBottom: 16 },
+  emptyTitle: { fontSize: 17, fontWeight: '600', marginBottom: 8 },
+  emptyText:  { fontSize: 14, textAlign: 'center', lineHeight: 20 },
 
   fab: {
     position: 'absolute',
@@ -176,12 +168,10 @@ const styles = StyleSheet.create({
     width: 58,
     height: 58,
     borderRadius: 29,
-    backgroundColor: '#4F46E5',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#4F46E5',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.5,
+    shadowOpacity: 0.4,
     shadowRadius: 10,
     elevation: 8,
   },

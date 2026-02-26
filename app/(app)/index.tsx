@@ -14,23 +14,18 @@ import { useProjectStore } from '../../src/stores/projectStore';
 import { useChatStore } from '../../src/stores/chatStore';
 import { ProjectCard } from '../../src/components/projects/ProjectCard';
 import { CreateProjectModal } from '../../src/components/projects/CreateProjectModal';
-import { GitHubCredentialsModal, GitHubCredentials } from '../../src/components/projects/GitHubCredentialsModal';
-import { useGitHubStore } from '../../src/stores/githubStore';
 import { LoadingSpinner } from '../../src/components/common/LoadingSpinner';
 import { Project } from '../../src/types';
 
 export default function ProjectListScreen() {
   const {
     projects, fetchProjects, createProject, selectProject,
-    deleteProject, renameProject, isLoading, provisioningStatus,
+    deleteProject, renameProject, isLoading,
   } = useProjectStore();
   const { reset: resetChat } = useChatStore();
-  const { setCredentials } = useGitHubStore();
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
-  const [showGitHub, setShowGitHub] = useState(false);
-  const [savedGitHubCreds, setSavedGitHubCreds] = useState<GitHubCredentials | null>(null);
 
   useEffect(() => {
     fetchProjects();
@@ -71,20 +66,10 @@ export default function ProjectListScreen() {
     <SafeAreaView style={styles.container}>
       {/* ── Header ─────────────────────────────────────── */}
       <View style={styles.header}>
-        <View style={{ flex: 1 }}>
+        <View>
           <Text style={styles.title}>WebForge</Text>
           <Text style={styles.subtitle}>AI Website Builder</Text>
         </View>
-
-        {/* GitHub credentials button */}
-        <TouchableOpacity
-          style={styles.ghBtn}
-          onPress={() => setShowGitHub(true)}
-          hitSlop={8}
-        >
-          <AntDesign name="github" size={16} color="#94A3B8" />
-          <Text style={styles.ghBtnLabel}>GitHub</Text>
-        </TouchableOpacity>
       </View>
 
       {/* ── Section title ───────────────────────────────── */}
@@ -142,18 +127,6 @@ export default function ProjectListScreen() {
         onClose={() => setShowCreateModal(false)}
         onCreate={handleCreate}
         isLoading={isCreating}
-        provisioningStatus={provisioningStatus}
-      />
-
-      <GitHubCredentialsModal
-        visible={showGitHub}
-        onClose={() => setShowGitHub(false)}
-        savedCredentials={savedGitHubCreds}
-        onSave={async (creds) => {
-          setSavedGitHubCreds(creds);
-          await setCredentials(creds); // persists PAT to SecureStore + updates store
-          setShowGitHub(false);
-        }}
       />
     </SafeAreaView>
   );
@@ -172,20 +145,6 @@ const styles = StyleSheet.create({
   },
   title: { color: '#F1F5F9', fontSize: 20, fontWeight: '700' },
   subtitle: { color: '#475569', fontSize: 12, marginTop: 2 },
-
-  ghBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#1E293B',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
-  ghBtnIcon: { fontSize: 14 },
-  ghBtnLabel: { color: '#94A3B8', fontSize: 12, fontWeight: '600' },
 
   sectionHeader: {
     flexDirection: 'row',

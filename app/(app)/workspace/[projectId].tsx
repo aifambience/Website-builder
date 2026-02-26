@@ -14,9 +14,6 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router';
 import { useProjectStore } from '../../../src/stores/projectStore';
 import { useChatStore } from '../../../src/stores/chatStore';
-import { useGitHubStore } from '../../../src/stores/githubStore';
-import { pushComment } from '../../../src/services/githubService';
-import { ENV } from '../../../src/config/env';
 import { PreviewWebView } from '../../../src/components/preview/PreviewWebView';
 import { ChatList } from '../../../src/components/chat/ChatList';
 import { ChatInput } from '../../../src/components/chat/ChatInput';
@@ -36,12 +33,6 @@ export default function WorkspaceScreen() {
     messages, isStreaming, buildStatus, statusMessage,
     sendMessage, cancelStream, loadHistory, reset,
   } = useChatStore();
-  const { pat } = useGitHubStore();
-
-  // GitHub push status — separate from the AI build status
-  type GitHubStatus = 'idle' | 'pushing' | 'pushed' | 'error';
-  const [ghStatus, setGhStatus] = useState<GitHubStatus>('idle');
-  const [ghMessage, setGhMessage] = useState('');
 
   // ─────────────────────────────────────────────────────────────
   // HOW THE KEYBOARD ANIMATION WORKS (Safari / WhatsApp style)
@@ -73,8 +64,8 @@ export default function WorkspaceScreen() {
   // ─────────────────────────────────────────────────────────────
 
   const inputBottom = useRef(new Animated.Value(insets.bottom)).current;
-  const [kbHeight, setKbHeight] = useState(0);         // for list paddingBottom
-  const [inputHeight, setInputHeight] = useState(76);  // measured via onLayout
+  const [kbHeight, setKbHeight] = useState(0);
+  const [inputHeight, setInputHeight] = useState(76);
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
@@ -115,41 +106,10 @@ export default function WorkspaceScreen() {
     return () => reset();
   }, [projectId, loadHistory, reset]);
 
-  const handleSend = useCallback(async (content: string) => {
+  const handleSend = useCallback((content: string) => {
     if (!projectId) return;
-
-    // 1. Normal chat flow (AI / mock)
     sendMessage(projectId, content);
-
-    // 2. Push comment to project's own GitHub repo (legacy SSE path only).
-    // Skip when any AI key is set — chatStore.sendMessage() handles GitHub directly.
-    if (!pat || ENV.geminiApiKey || ENV.zaiApiKey) return;
-
-    setGhStatus('pushing');
-    setGhMessage('Pushing to GitHub…');
-
-    try {
-      // If this project has its own forked repo, push there; else fall back to template
-      const githubRepo = currentProject?.githubRepo;
-      let owner: string | undefined;
-      let repo: string | undefined;
-      if (githubRepo) {
-        [owner, repo] = githubRepo.split('/');
-      }
-
-      await pushComment(pat, content, owner, repo);
-      const repoLabel = githubRepo ?? 'website-service';
-      setGhStatus('pushed');
-      setGhMessage(`Pushed to ${repoLabel} ✓`);
-      setTimeout(() => setGhStatus('idle'), 3000);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'GitHub push failed.';
-      setGhStatus('error');
-      setGhMessage(msg);
-      // Auto-clear error after 6 s
-      setTimeout(() => setGhStatus('idle'), 6000);
-    }
-  }, [projectId, sendMessage, pat, currentProject]);
+  }, [projectId, sendMessage]);
 
   const handleOpenFullscreen = useCallback(() => {
     router.push(`/(app)/preview/${projectId}`);
@@ -191,31 +151,13 @@ export default function WorkspaceScreen() {
       <View style={styles.chatPanel}>
         <StatusBanner status={buildStatus} message={statusMessage} />
 
-        {/* Deployment-pending notice — shown until Vercel has a live URL */}
+        {/* Deployment-pending notice — shown until backend has a live preview URL */}
         {currentProject && !currentProject.previewUrl && buildStatus === 'idle' && (
           <View style={styles.deployPendingBanner}>
             <Text style={styles.deployPendingIcon}>⏳</Text>
             <Text style={styles.deployPendingText}>
-              First deployment in progress — preview will appear once Vercel finishes building (~1 min).
+              First deployment in progress — preview will appear once the build finishes.
             </Text>
-          </View>
-        )}
-
-        {/* GitHub push status */}
-        {ghStatus !== 'idle' && (
-          <View style={[
-            styles.ghBanner,
-            ghStatus === 'pushed' && styles.ghBannerSuccess,
-            ghStatus === 'error'  && styles.ghBannerError,
-          ]}>
-            <Text style={[
-              styles.ghBannerIcon,
-              ghStatus === 'pushed' && styles.ghBannerIconSuccess,
-              ghStatus === 'error'  && styles.ghBannerIconError,
-            ]}>
-              {ghStatus === 'pushing' ? '↑' : ghStatus === 'pushed' ? '✓' : '✗'}
-            </Text>
-            <Text style={styles.ghBannerText} numberOfLines={1}>{ghMessage}</Text>
           </View>
         )}
 
@@ -286,14 +228,13 @@ const styles = StyleSheet.create({
 
   chatPanel: {
     flex: 1,
-    position: 'relative', // anchor for absolute input
+    position: 'relative',
   },
 
   floatingInput: {
     position: 'absolute',
     left: 0,
     right: 0,
-    // `bottom` is driven by Animated.Value — do not set a static value here
     backgroundColor: '#0A0D14',
   },
 
@@ -301,7 +242,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#0A0D14',
   },
 
-  // ── Deployment pending banner ───────────────────────────────────
   deployPendingBanner: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -314,28 +254,4 @@ const styles = StyleSheet.create({
   },
   deployPendingIcon: { fontSize: 13 },
   deployPendingText: { color: '#94A3B8', fontSize: 11, flex: 1, lineHeight: 16 },
-
-  // ── GitHub push banner ──────────────────────────────────────────
-  ghBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    backgroundColor: '#0D1117',
-    borderLeftWidth: 3,
-    borderLeftColor: '#334155',
-    gap: 8,
-  },
-  ghBannerSuccess: { borderLeftColor: '#34D399' },
-  ghBannerError:   { borderLeftColor: '#F87171' },
-  ghBannerIcon: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#475569',
-    width: 14,
-    textAlign: 'center',
-  },
-  ghBannerIconSuccess: { color: '#34D399' },
-  ghBannerIconError:   { color: '#F87171' },
-  ghBannerText: { color: '#94A3B8', fontSize: 11, flex: 1 },
 });
